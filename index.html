@@ -62,6 +62,9 @@ input{flex:1;background:var(--soft);border:1px solid var(--line);border-radius:1
 input::placeholder{color:var(--mut)}
 .btn{background:var(--acc);color:#fff;border-radius:10px;padding:0 18px;font-weight:600;min-height:48px}
 .btn2{border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:48px;font-weight:500}
+/* Schmale Bildschirme: Eingabefeld über die ganze Breite, Knöpfe darunter nebeneinander */
+input{min-width:0}
+@media (max-width:480px){form{flex-wrap:wrap}form input{flex:1 1 100%}form .btn,form .btn2{flex:1 1 0}}
 #fb{min-height:24px;margin-top:10px;font-size:15px;color:var(--mut)}
 #fb.ok{color:var(--ok)}#fb.bad{color:var(--bad)}
 .ans{margin:4px 0 12px}
