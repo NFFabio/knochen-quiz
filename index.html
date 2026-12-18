@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knochen-Quiz</title>
+<meta name="claude:search" content="Ein einfaches 3D-Knochen-Quiz: Am drehbaren menschlichen Skelett wird ein Knochen farbig markiert, und man tippt seinen Namen auf Deutsch, Latein oder Englisch ein. Ohne Zeitlimit, mit Regionen-Filter, Trefferzähler und einem Erkunden-Modus zum Anklicken der Knochen. Heller, schlichter Look mit blauer Markierung. Zum Gehirntraining gedacht, mit KI erstellt und keine geprüfte medizinische Quelle.">
+<style>
+/* Schrift liegt lokal im Ordner fonts/ – es wird nichts von Google geladen */
+@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--panel:light-dark(#ffffff,#1b1e22);--ink:light-dark(#15181c,#eceef0);--mut:light-dark(#6a7078,#9aa1a9);--line:light-dark(#e4e6e9,#2c3036);--soft:light-dark(#f3f4f6,#23272c);--acc:#2f5bff;--ok:#16a34a;--bad:#dc2626}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px clamp(14px,3vw,24px);z-index:5}
+h1{font-size:20px;font-weight:700;margin:0 auto 0 0;letter-spacing:-.01em}
+h1 span{color:var(--acc)}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px}
+.seg button{padding:8px 14px;border-radius:8px;font-size:14px;font-weight:500;color:var(--mut);min-height:40px}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.link{font-size:14px;color:var(--mut);text-decoration:underline;text-underline-offset:3px;min-height:40px;padding:0 4px}
+</style>
+<canvas id="c" aria-label="3D-Skelett"></canvas>
+<header>
+  <h1>Knochen-<span>Quiz</span></h1>
+  <div class="seg" id="modes">
+    <button data-m="quiz" aria-pressed="true">Quiz</button>
+    <button data-m="explore" aria-pressed="false">Erkunden</button>
+  </div>
+  <button class="link" id="infoBtn">Impressum</button>
+</header>
+
+<style>
+#loader{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:var(--mut);z-index:9}
+#loader .bar{width:200px;height:3px;background:var(--line);border-radius:3px;overflow:hidden;margin:10px auto 0}
+#loader .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+</style>
+<div id="loader"><span id="ldTxt">Skelett wird geladen …</span><div class="bar"><i id="ldBar"></i></div></div>
+
+<style>
+.card{position:fixed;left:50%;bottom:clamp(12px,3vh,24px);transform:translateX(-50%);width:min(560px,calc(100% - 24px));z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut);min-height:34px}
+.chips button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:600}
+.q{font-size:22px;font-weight:600;margin:12px 0 10px}
+form{display:flex;gap:8px}
+input{flex:1;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:11px 14px;font-size:17px;min-height:48px}
+input::placeholder{color:var(--mut)}
+.btn{background:var(--acc);color:#fff;border-radius:10px;padding:0 18px;font-weight:600;min-height:48px}
+.btn2{border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:48px;font-weight:500}
+#fb{min-height:24px;margin-top:10px;font-size:15px;color:var(--mut)}
+#fb.ok{color:var(--ok)}#fb.bad{color:var(--bad)}
+.ans{margin:4px 0 12px}
+.ans b{font-size:24px;font-weight:700}
+.ans span{color:var(--mut);margin-left:8px}
+.ans small{display:block;color:var(--mut);font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.stat b{color:var(--ink)}
+.note{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.45;color:var(--mut)}
+.note button{font-size:inherit;color:var(--acc);text-decoration:underline;text-underline-offset:2px;padding:0}
+</style>
+<section class="card hide" id="quiz" aria-live="polite">
+  <div class="top">
+    <div class="chips" id="regions"></div>
+    <span class="stat" id="stat"></span>
+  </div>
+  <div id="ask">
+    <p class="q">Wie heißt der blau markierte Knochen?</p>
+    <form id="form" autocomplete="off">
+      <input id="ans" placeholder="Deutsch, Latein oder Englisch" spellcheck="false" enterkeyhint="send" aria-label="Antwort">
+      <button class="btn" type="submit">Prüfen</button>
+      <button class="btn2" type="button" id="skip">Lösung</button>
+    </form>
+    <div id="fb"></div>
+  </div>
+  <div id="res" class="hide">
+    <div class="ans" id="resTxt"></div>
+    <div class="row"><span id="resMsg"></span><button class="btn" id="next">Nächster Knochen</button></div>
+  </div>
+  <p class="note">Zum Gehirntraining. Mit einer KI erstellt – keine geprüfte medizinische Quelle. <button type="button" data-info>Mehr</button></p>
+</section>
+
+<section class="card hide" id="exp">
+  <div id="expInfo"><p class="q" style="margin-top:0">Klicke auf einen Knochen</p><p style="margin:0 0 12px;color:var(--mut);font-size:14px">Ziehen dreht, Scrollen zoomt.</p></div>
+  <form id="expForm" autocomplete="off"><input id="expQ" placeholder="Knochen suchen, z. B. Sprungbein" spellcheck="false" aria-label="Knochen suchen"><button type="button" class="btn2" id="expReset">Ganzer Körper</button></form>
+  <p class="note">Zum Gehirntraining. Mit einer KI erstellt – keine geprüfte medizinische Quelle. <button type="button" data-info>Mehr</button></p>
+</section>
+
+<style>
+#tip{position:fixed;z-index:7;pointer-events:none;padding:6px 10px;border-radius:8px;font-size:14px;background:var(--ink);color:var(--bg);transform:translate(12px,12px);white-space:nowrap}
+#info{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.35)}
+#info .box{width:min(520px,100%);background:var(--panel);border-radius:16px;padding:22px;max-height:90vh;overflow:auto}
+#info h2{font-size:20px;margin:0 0 8px}
+#info h3{font-size:15px;margin:18px 0 4px}
+#info p{margin:0 0 8px}
+#info p,#info li{color:var(--mut);font-size:14px}
+#info a{color:var(--acc)}
+</style>
+<div id="tip" class="hide"></div>
+<div id="info" class="hide"><div class="box" role="dialog" aria-labelledby="infoT">
+  <h2 id="infoT">Impressum</h2>
+  <p>Offenlegung gemäß § 25 Mediengesetz</p>
+  <p style="color:var(--ink)">Fabio Neundlinger<br>Marchtrenk, Österreich<br>E-Mail: <a href="mailto:neundlinger.fabio@gmail.com">neundlinger.fabio@gmail.com</a></p>
+  <p>Inhalt: privates, nicht-kommerzielles Lernspiel zur menschlichen Anatomie.</p>
+
+  <h3>Wichtiger Hinweis</h3>
+  <p style="color:var(--ink)">Diese App dient ausschließlich dem Gehirntraining und dem spielerischen Lernen. Sie wurde mit Hilfe einer künstlichen Intelligenz (KI) erstellt. Knochennamen, Übersetzungen und Zuordnungen beruhen nicht auf fachlich geprüften medizinischen Daten und wurden nicht von medizinischem Fachpersonal kontrolliert. Sie können Fehler enthalten.</p>
+  <p>Die App ist kein medizinisches Lehrmittel und ersetzt keine Fachliteratur, keinen Unterricht und keine ärztliche Beratung. Das 3D-Modell selbst stammt aus dem frei verfügbaren Datensatz BodyParts3D (siehe Lizenzen).</p>
+
+  <h3>Datenschutz</h3>
+  <p>Diese Seite setzt keine Cookies, verwendet kein Tracking und speichert nichts auf deinem Gerät. Alle Dateien, auch die Schrift, werden direkt von dieser Seite geladen; es werden keine Daten an Dritte wie Google übertragen. Deine Antworten werden nur in deinem Browser geprüft und nirgends gespeichert.</p>
+  <p>Gehostet wird die Seite bei GitHub Pages (GitHub, Inc.). Beim Aufruf verarbeitet GitHub technisch notwendige Zugriffsdaten wie deine IP-Adresse, um die Seite auszuliefern und abzusichern. Details: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>.</p>
+
+  <h3>Lizenzen</h3>
+  <ul>
+    <li>3D-Modell: „BodyParts3D – The Database Center for Life Science“, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/">CC BY-SA 2.1 Japan</a>, und „Z-Anatomy – The libre 3D atlas of anatomy“, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Verändert (nur Knochen, vereinfacht); das veränderte Modell steht unter CC BY-SA 4.0.</li>
+    <li>3D-Darstellung: three.js, MIT-Lizenz.</li>
+    <li>Schrift: Inter, SIL Open Font License 1.1.</li>
+  </ul>
+  <button class="btn" id="infoClose">Schließen</button>
+</div></div>
+
+<script>addEventListener('error',e=>{if(e.target&&e.target.tagName&&e.target.tagName!=='SCRIPT')return;const t=document.getElementById('ldTxt');if(t)t.textContent='Fehler: '+(e.message||'Skript konnte nicht geladen werden')},true)</script>
+<script src="app.bundle.js"></script>
+</body>
+</html>

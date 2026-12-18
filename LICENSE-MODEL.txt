@@ -1,0 +1,19 @@
+skeleton.glb – Lizenz / License
+
+Dieses 3D-Modell steht unter der Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Quellen / Attribution:
+- "BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan"
+  https://dbarchive.biosciencedbc.jp/en/bodyparts3d/
+- "Z-Anatomy - The libre 3D atlas of anatomy - CC-BY-SA 4.0"
+  https://github.com/Z-Anatomy/Models-of-human-anatomy
+  (Gauthier Kervyn, Marcin Zielinski)
+
+Änderungen / Changes:
+Nur die Knochen des Skelettsystems wurden behalten (ohne Bänder, Bandscheiben,
+Kehlkopf- und Nasenknorpel, Hilfsgeometrie). Die Netze wurden vereinfacht und
+quantisiert, Objektnamen vereinheitlicht und das Ergebnis als glTF/GLB exportiert.
+
+Wer dieses Modell weiterverwendet oder verändert, muss die Quellen oben nennen
+und das Ergebnis ebenfalls unter CC BY-SA 4.0 weitergeben.
